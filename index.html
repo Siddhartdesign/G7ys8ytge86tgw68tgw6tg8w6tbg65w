@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Palm Growth — Scrubbable Timeline (updated)</title>
+
+<style>
+:root{
+  --bg: #fff9f9;
+  --panel: rgba(247,231,231,0.95);
+  --trunk: #B87558;
+  --leaf: #3F7D6C;
+  --ghost-opacity: 0.28;
+  --trunk-width: 18px;
+  --font: "Helvetica Neue", Arial, sans-serif;
+
+  /* ✅ NEW YEAR COLORS */
+  --year-dark: #5B2F23;
+  --year-light: #B5B5B5;
+}
+
+html,body{
+  height:100%;
+  margin:0;
+  background:var(--bg);
+  font-family:var(--font);
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ✅ MOBILE-SAFE SPACING */
+.stage-wrap{
+  min-height:100svh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:14px;
+  padding:14px 12px 0;
+  box-sizing:border-box;
+}
+
+/* ✅ SAFE TOP + NO BOTTOM GAP */
+.art-panel{
+  width:100%;
+  max-width:1000px;
+  height: min(60svh, 480px);
+  background: var(--panel) center/cover no-repeat;
+  background-image: url('/mnt/data/A49B3B95-6F2D-45E0-9A63-22FDD7FAB0FF.jpeg');
+  border-radius:12px;
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  position:relative;
+  padding-top:48px;
+  padding-bottom:12px;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.06);
+  overflow:visible;
+}
+
+.ground-line{
+  position:absolute;
+  bottom:32px;
+  left:6%;
+  right:6%;
+  height:6px;
+  background: rgba(0,0,0,0.04);
+  border-radius:4px;
+  pointer-events:none;
+}
+
+.trees {
+  width:90%;
+  height:100%;
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  position:relative;
+  z-index:2;
+  padding-bottom:32px;
+  gap: 18px;
+}
+
+.tree {
+  width: calc(var(--trunk-width) + 24px);
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  position:relative;
+  height:100%;
+}
+
+/* trunk */
+.trunk {
+  width: var(--trunk-width);
+  background: var(--trunk);
+  border-radius:8px;
+  transition:height 600ms cubic-bezier(.2,.9,.25,1), opacity 400ms linear, transform 400ms ease;
+  transform-origin: bottom center;
+  box-shadow: 0 2px 0 rgba(0,0,0,0.04) inset;
+}
+
+/* crown */
+.crown {
+  position:absolute;
+  display:block;
+  width:84px;
+  height:84px;
+  left:50%;
+  transform:translateX(-50%);
+  pointer-events:none;
+  transition:opacity 300ms linear, transform 300ms ease, bottom 300ms ease;
+  filter: drop-shadow(0 6px 12px rgba(0,0,0,0.06));
+  bottom: calc(var(--trunk-h, 20px) + 6px);
+}
+
+.tiny .crown{ width:44px;height:44px; bottom: calc(var(--trunk-h, 12px) + 4px); }
+.no-leaves .crown { opacity:0; }
+.ghost { opacity: var(--ghost-opacity); }
+.absent .trunk { height:0 !important; opacity:0; }
+.absent .crown { opacity:0; }
+
+/* ✅ CONTROLS */
+.controls{
+  width:100%;
+  max-width:1000px;
+  display:flex;
+  justify-content:center;
+  gap:10px;
+  align-items:center;
+  flex-direction:column;
+  margin-top:6px;
+  padding-bottom:0;
+}
+
+/* ✅ YEAR TYPOGRAPHY */
+.year-display{
+  font-size:20px;
+  font-weight:500;
+  text-align:center;
+}
+
+.year-display .label{
+  color:var(--year-light);
+  margin-right:6px;
+}
+
+.year-display .value{
+  color:var(--year-dark);
+  font-weight:800;
+  letter-spacing:.4px;
+}
+
+/* slider */
+.slider-row{ width:100%; display:flex; gap:12px; align-items:center; }
+
+input[type=range]{
+  -webkit-appearance:none;
+  appearance:none;
+  height:6px;
+  background: linear-gradient(90deg,#ddd,#eee);
+  border-radius:8px;
+  outline:none;
+  flex:1;
+}
+
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  appearance:none;
+  width:18px;height:18px;border-radius:50%;
+  background:#3F7D6C;border:4px solid #fff;
+}
+
+/* ✅ ✅ ✅ VERTICAL YEAR MARKERS */
+.markers{
+  display:flex;
+  justify-content:center;
+  gap:12px;
+  width:100%;
+  padding-top:4px;
+  box-sizing:border-box;
+  font-size:12px;
+  color:#333;
+}
+
+.marker{
+  cursor:pointer;
+  user-select:none;
+  opacity:.85;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  white-space: nowrap;
+}
+
+.marker:hover{ opacity:1; }
+
+/* caption stays but no bottom gap */
+.caption{
+  width:100%;
+  max-width:1000px;
+  color:#444;
+  font-size:14px;
+  text-align:center;
+  margin-top:4px;
+  opacity:.9;
+}
+
+/* ✅ MOBILE SAFETY */
+@media (max-width:720px){
+  .year-display{font-size:18px;}
+}
+</style>
+</head>
+
+<body>
+  <div class="stage-wrap">
+    <div class="art-panel">
+      <div class="trees" id="trees"></div>
+      <div class="ground-line"></div>
+    </div>
+
+    <div class="controls">
+
+      <!-- ✅ UPDATED YEAR MARKUP -->
+      <div class="year-display">
+        <span class="label">Year</span>
+        <span class="value" id="yearLabel">2005</span>
+      </div>
+
+      <div class="slider-row">
+        <input id="scrubber" type="range" min="0" max="10" value="0" step="1" />
+      </div>
+
+      <div class="markers" id="markers"></div>
+
+      <div class="caption">
+        Drag the slider to scrub through the years. Greyed-out trees are "ghosts" for the year they died; later the position is empty.
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const years = [2005,2006,2007,2008,2010,2011,2012,2015,2017,2019,2025];
+
+  const tree1Feet = [30,31,32,33,34,35,35,36,37,38,40];
+  const tree2Feet = [28,29,30,31,32,33,33,34,35,36,38];
+  const tree3Feet = [27,28,29,30,31,32,33,34,35,0,0];
+  const tree4Feet = [26,27,28,28,28,27,0,5,12,14,26];
+
+  const scale = 8;
+
+  const states = years.map((yr, idx) => {
+    const tree4Leaves = (idx <= 2) ? true : ((idx >=3 && idx <=5) ? false : ((idx === 6) ? false : true));
+    const tree4Ghost = (idx === 6);
+    const tree3Ghost = (idx === 9);
+
+    const t1 = { feet: tree1Feet[idx], leaves: true, ghost: false };
+    const t2 = { feet: tree2Feet[idx], leaves: true, ghost: false };
+    const t3 = { feet: tree3Feet[idx], leaves: tree3Feet[idx] > 0, ghost: tree3Ghost };
+    const t4 = { feet: tree4Feet[idx], leaves: (tree4Feet[idx] > 0) ? tree4Leaves : false, ghost: tree4Ghost };
+
+    return { year: yr, t1, t2, t3, t4 };
+  });
+
+  const treesEl = document.getElementById('trees');
+
+  for (let i=1;i<=4;i++){
+    const treeEl = document.createElement('div');
+    treeEl.className = 'tree';
+    treeEl.dataset.idx = i;
+    treeEl.innerHTML = `
+      <div class="trunk" id="trunk-${i}" style="height:20px"></div>
+      <div class="crown" id="crown-${i}" aria-hidden="true"></div>
+    `;
+    treesEl.appendChild(treeEl);
+  }
+
+  const crownSVG = `
+    <svg viewBox="0 0 120 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="leaf crown">
+      <g transform="translate(60,84)">
+        ${[0,60,120,180,240,300].map((a)=>`
+          <rect x="-6.5" y="-62" width="13" height="56" rx="8" ry="8" fill="${'#3F7D6C'}" transform="rotate(${a})"></rect>
+        `).join('')}
+        <circle cx="0" cy="-2" r="3.8" fill="${'#B87558'}" />
+      </g>
+    </svg>
+  `;
+
+  for (let i=1;i<=4;i++){
+    const c = document.getElementById(`crown-${i}`);
+    c.innerHTML = crownSVG;
+  }
+
+  function updateTo(index){
+    const state = states[index];
+    document.getElementById('yearLabel').innerText = state.year;
+
+    const treeEls = document.querySelectorAll('.tree');
+    treeEls.forEach((el) => {
+      const id = Number(el.dataset.idx);
+      const trunkEl = el.querySelector('.trunk');
+      const crownEl = el.querySelector('.crown');
+
+      let data;
+      if (id === 1) data = state.t1;
+      else if (id === 2) data = state.t2;
+      else if (id === 3) data = state.t3;
+      else data = state.t4;
+
+      const isGhost = !!data.ghost;
+      const feet = data.feet || 0;
+      const px = Math.round(feet * scale);
+
+      el.classList.remove('ghost','absent','no-leaves','tiny');
+
+      if (isGhost && feet === 0) {
+        el.classList.add('ghost');
+        trunkEl.style.height = Math.max(6, Math.round((3) * scale)) + 'px';
+        el.style.setProperty('--trunk-h', trunkEl.style.height);
+        crownEl.style.opacity = 0;
+      } else if (feet === 0) {
+        el.classList.add('absent');
+        trunkEl.style.height = '0px';
+        el.style.setProperty('--trunk-h', '0px');
+        crownEl.style.opacity = 0;
+      } else {
+        trunkEl.style.height = px + 'px';
+        el.style.setProperty('--trunk-h', trunkEl.style.height);
+        if (feet <= 8) el.classList.add('tiny');
+        if (!data.leaves) el.classList.add('no-leaves');
+        else crownEl.style.opacity = 1;
+      }
+
+      el.setAttribute('aria-label', `Tree ${id} height ${feet} feet${isGhost ? ' (ghost)' : ''}`);
+    });
+  }
+
+  updateTo(0);
+
+  const scrubber = document.getElementById('scrubber');
+  const markersEl = document.getElementById('markers');
+
+  years.forEach((y, idx) => {
+    const m = document.createElement('div');
+    m.className = 'marker';
+    m.textContent = y;
+    m.dataset.index = idx;
+    m.addEventListener('click', () => {
+      scrubber.value = idx;
+      updateTo(idx);
+    });
+    markersEl.appendChild(m);
+  });
+
+  scrubber.addEventListener('input', (e) => {
+    updateTo(Number(e.target.value));
+  });
+
+})();
+</script>
+</body>
+</html>
